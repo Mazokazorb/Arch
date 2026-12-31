@@ -1,0 +1,13 @@
+display_name = "Arcade (CPS-1/2/3 & Neo Geo - FBNeo)"
+authors = "Team FBNeo"
+supported_extensions = "zip|7z|cue|ccd"
+corename = "FinalBurn Neo"
+categories = "Emulator"
+systemname = "Arcade"
+systemid = "fbneo"
+firmware_count = 1
+firmware0_desc = "neogeo.zip (Neo Geo BIOS / Uni-BIOS)"
+firmware0_path = "neogeo.zip"
+firmware0_opt = "true"
+savestate = "true"
+savestate_features = "deterministic"

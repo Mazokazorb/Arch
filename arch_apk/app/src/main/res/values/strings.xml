@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Arch</string>
+    <string name="document_provider_label">Arch</string>
+    <bool name="document_provider_enabled">true</bool>
+</resources>

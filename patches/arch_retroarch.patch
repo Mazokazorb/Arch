@@ -1,0 +1,475 @@
+diff --git a/frontend/drivers/platform_unix.c b/frontend/drivers/platform_unix.c
+index 369a4c2..76af349 100644
+--- a/frontend/drivers/platform_unix.c
++++ b/frontend/drivers/platform_unix.c
+@@ -1911,7 +1911,7 @@ static void android_env_derive_config_path(JNIEnv *env, jobject activity,
+ 
+    if (external)
+    {
+-      fill_pathname_join(android_config_path, external, "retroarch.cfg",
++      fill_pathname_join(android_config_path, external, "arch.cfg",
+             sizeof(android_config_path));
+       if (path_is_valid(android_config_path))
+          return;
+@@ -1922,10 +1922,10 @@ static void android_env_derive_config_path(JNIEnv *env, jobject activity,
+             internal, sizeof(internal)))
+       return;
+ 
+-   fill_pathname_join(android_config_path, internal, "retroarch.cfg",
++   fill_pathname_join(android_config_path, internal, "arch.cfg",
+          sizeof(android_config_path));
+    if (external && !path_is_valid(android_config_path))
+-      fill_pathname_join(android_config_path, external, "retroarch.cfg",
++      fill_pathname_join(android_config_path, external, "arch.cfg",
+             sizeof(android_config_path));
+ }
+ 
+@@ -3180,7 +3180,7 @@ static void frontend_unix_get_env(int *argc,
+                /* sdcard is writable, this should be the case most of the time*/
+                case INTERNAL_STORAGE_WRITABLE:
+                   fill_pathname_join(parent_path,
+-                        internal_storage_path, "RetroArch",
++                        internal_storage_path, "Arch",
+                         sizeof(parent_path));
+                   break;
+             }
+@@ -3540,10 +3540,10 @@ static void frontend_unix_get_env(int *argc,
+        fill_pathname_join(g_defaults.dirs[DEFAULT_DIR_SYSTEM], base_path,
+              "system", sizeof(g_defaults.dirs[DEFAULT_DIR_SYSTEM]));
+ 
+-   if (test_permissions("/tmp") && path_mkdir("/tmp/retroarch-tmp"))
++   if (test_permissions("/tmp") && path_mkdir("/tmp/arch-tmp"))
+    {
+       fill_pathname_join(g_defaults.dirs[DEFAULT_DIR_CACHE], "/tmp",
+-         "retroarch-tmp", sizeof(g_defaults.dirs[DEFAULT_DIR_CACHE]));
++         "arch-tmp", sizeof(g_defaults.dirs[DEFAULT_DIR_CACHE]));
+    }
+    else
+    {
+@@ -4008,7 +4008,7 @@ static int frontend_unix_parse_drive_list(void *data, bool load_content)
+          {
+             char user_data_path[PATH_MAX_LENGTH];
+             fill_pathname_join_special(user_data_path,
+-                  internal_storage_path, "RetroArch",
++                  internal_storage_path, "Arch",
+                   sizeof(user_data_path));
+ 
+             menu_entries_append(list,
+@@ -4048,7 +4048,7 @@ static int frontend_unix_parse_drive_list(void *data, bool load_content)
+       {
+          char user_data_app_path[PATH_MAX_LENGTH];
+          fill_pathname_join_special(user_data_app_path,
+-               internal_storage_app_path, "RetroArch",
++               internal_storage_app_path, "Arch",
+                sizeof(user_data_app_path));
+ 
+          menu_entries_append(list,
+diff --git a/libretro-common/encodings/encoding_crc32.c b/libretro-common/encodings/encoding_crc32.c
+index 5ebdce7..048a9bf 100644
+--- a/libretro-common/encodings/encoding_crc32.c
++++ b/libretro-common/encodings/encoding_crc32.c
+@@ -87,7 +87,9 @@
+ #define CRC32_HAVE_ARM_PATH     1
+ #define CRC32_ARM_NEEDS_TARGET  1
+ #define CRC32_ARM_DISPATCH      1
+-#define CRC32_ARM_A32_BUILTINS  1
++#undef CRC32_HAVE_ARM_PATH
++#undef CRC32_ARM_NEEDS_TARGET
++#undef CRC32_ARM_DISPATCH
+ #elif defined(__x86_64__) || defined(__i386__) \
+    || defined(_M_X64)     || defined(_M_IX86)
+ /* Being on x86 is necessary but not sufficient: the toolchain also has
+diff --git a/menu/menu_displaylist.c b/menu/menu_displaylist.c
+index 3603512..4773db4 100644
+--- a/menu/menu_displaylist.c
++++ b/menu/menu_displaylist.c
+@@ -14239,7 +14239,6 @@ unsigned menu_displaylist_build_list(
+             { MENU_ENUM_LABEL_MICROPHONE_SETTINGS, PARSE_ACTION, false },
+ #endif
+             { MENU_ENUM_LABEL_AUDIO_SYNCHRONIZATION_SETTINGS, PARSE_ACTION, false },
+-            { MENU_ENUM_LABEL_MIDI_SETTINGS, PARSE_ACTION, false },
+ #if defined(HAVE_AUDIOMIXER)
+             { MENU_ENUM_LABEL_AUDIO_MIXER_SETTINGS, PARSE_ACTION, false },
+ #endif
+@@ -17716,17 +17715,11 @@ unsigned menu_displaylist_build_list(
+       case DISPLAYLIST_PRIVACY_SETTINGS_LIST:
+          {
+             static const menu_displaylist_build_info_t build_list[] = {
+-               {MENU_ENUM_LABEL_CAMERA_ALLOW,    PARSE_ONLY_BOOL},
+                {MENU_ENUM_LABEL_DISCORD_ALLOW,   PARSE_ONLY_BOOL},
+-               {MENU_ENUM_LABEL_LOCATION_ALLOW,  PARSE_ONLY_BOOL},
+             };
+ 
+             for (i = 0; i < ARRAY_SIZE(build_list); i++)
+             {
+-               /* Privacy lists the camera only with a driver for it */
+-               if (     build_list[i].enum_idx == MENU_ENUM_LABEL_CAMERA_ALLOW
+-                     && string_is_equal(settings->arrays.camera_driver, "null"))
+-                  continue;
+                if (MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(list,
+                         build_list[i].enum_idx,  build_list[i].parse_type,
+                         false) == 0)
+@@ -17929,8 +17922,6 @@ unsigned menu_displaylist_build_list(
+                {MENU_ENUM_LABEL_PLAYLIST_SETTINGS,           PARSE_ACTION, true},
+                {MENU_ENUM_LABEL_CORE_SETTINGS,               PARSE_ACTION, true},
+                {MENU_ENUM_LABEL_SAVING_SETTINGS,             PARSE_ACTION, true},
+-               {MENU_ENUM_LABEL_RECORDING_SETTINGS,          PARSE_ACTION, true},
+-               {MENU_ENUM_LABEL_CAMERA_SETTINGS,             PARSE_ACTION, true},
+                {MENU_ENUM_LABEL_CONFIGURATION_SETTINGS,      PARSE_ACTION, true},
+                {MENU_ENUM_LABEL_ACCESSIBILITY_SETTINGS,      PARSE_ACTION, true},
+                {MENU_ENUM_LABEL_POWER_MANAGEMENT_SETTINGS,   PARSE_ACTION, true},
+@@ -17996,12 +17987,6 @@ unsigned menu_displaylist_build_list(
+                   case MENU_ENUM_LABEL_FRAME_THROTTLE_SETTINGS:
+                      build_list[i].checked = settings->bools.settings_show_frame_throttle;
+                      break;
+-                  case MENU_ENUM_LABEL_RECORDING_SETTINGS:
+-                     build_list[i].checked = settings->bools.settings_show_recording;
+-                     break;
+-                  case MENU_ENUM_LABEL_CAMERA_SETTINGS:
+-                     build_list[i].checked = settings->bools.settings_show_camera;
+-                     break;
+                   case MENU_ENUM_LABEL_USER_INTERFACE_SETTINGS:
+                      build_list[i].checked = settings->bools.settings_show_user_interface;
+                      break;
+@@ -18387,8 +18372,6 @@ unsigned menu_displaylist_build_list(
+ #endif
+                {MENU_ENUM_LABEL_INPUT_DRIVER,          PARSE_ONLY_STRING_OPTIONS},
+                {MENU_ENUM_LABEL_JOYPAD_DRIVER,         PARSE_ONLY_STRING_OPTIONS},
+-               {MENU_ENUM_LABEL_RECORD_DRIVER,         PARSE_ONLY_STRING_OPTIONS},
+-               {MENU_ENUM_LABEL_MIDI_DRIVER,           PARSE_ONLY_STRING_OPTIONS},
+ #ifdef HAVE_COMPANION_WIMP
+                {MENU_ENUM_LABEL_UI_COMPANION_DRIVER,   PARSE_ONLY_STRING_OPTIONS},
+ #endif
+@@ -18398,8 +18381,6 @@ unsigned menu_displaylist_build_list(
+ #if defined(HAVE_LAKKA) || defined(HAVE_WIFI)
+                {MENU_ENUM_LABEL_WIFI_DRIVER,           PARSE_ONLY_STRING_OPTIONS},
+ #endif
+-               {MENU_ENUM_LABEL_CAMERA_DRIVER,         PARSE_ONLY_STRING_OPTIONS},
+-               {MENU_ENUM_LABEL_LOCATION_DRIVER,       PARSE_ONLY_STRING_OPTIONS},
+ #if defined(HAVE_RSLC) && defined(HAVE_GLSLANG)
+                {MENU_ENUM_LABEL_VIDEO_SHADER_COMPILER, PARSE_ONLY_UINT},
+ #endif
+diff --git a/msg_hash.c b/msg_hash.c
+index fe5e6c3..9b742a6 100644
+--- a/msg_hash.c
++++ b/msg_hash.c
+@@ -314,84 +314,12 @@ template<size_t N> struct msg_hash_chunk
+ /* Per-language packed string tables, generated by intl/json2h.py.
+  * Each header defines msg_hash_<lang>_blob / _ids; see
+  * msg_hash.h for the encoding notes. */
+-#include "intl/msg_hash_he.h"
+-#include "intl/msg_hash_sk.h"
+-#include "intl/msg_hash_uk.h"
+-#include "intl/msg_hash_eo.h"
+-#include "intl/msg_hash_pl.h"
+-#include "intl/msg_hash_fi.h"
+-#include "intl/msg_hash_hu.h"
+-#include "intl/msg_hash_be.h"
+-#include "intl/msg_hash_en.h"
+-#include "intl/msg_hash_it.h"
+-#include "intl/msg_hash_fa.h"
+-#include "intl/msg_hash_ast.h"
+-#include "intl/msg_hash_nl.h"
+-#include "intl/msg_hash_sv.h"
+-#include "intl/msg_hash_id.h"
+-#include "intl/msg_hash_cs.h"
+-#include "intl/msg_hash_ar.h"
+-#include "intl/msg_hash_fr.h"
+-#include "intl/msg_hash_cht.h"
+-#include "intl/msg_hash_de.h"
+-#include "intl/msg_hash_es.h"
+-#include "intl/msg_hash_ca.h"
+-#include "intl/msg_hash_el.h"
+-#include "intl/msg_hash_ja.h"
+-#include "intl/msg_hash_ko.h"
+-#include "intl/msg_hash_pt_pt.h"
+-#include "intl/msg_hash_ru.h"
+-#include "intl/msg_hash_tr.h"
+-#include "intl/msg_hash_val.h"
+-#include "intl/msg_hash_vn.h"
+-#include "intl/msg_hash_chs.h"
+ #include "intl/msg_hash_pt_br.h"
+-#include "intl/msg_hash_gl.h"
+-#include "intl/msg_hash_no.h"
+-#include "intl/msg_hash_ga.h"
+-#include "intl/msg_hash_th.h"
+ 
+-/* Indexed by the language numbers in the libretro ABI, starting at
+- * Japanese (1). English (0) uses the base table. */
+ #define LANG_TABLE(code) { msg_hash_##code##_ids, \
+       ARRAY_SIZE(msg_hash_##code##_ids), (const char*)&msg_hash_##code##_blob }
+ static const msg_hash_strtab_t msg_hash_lang_tables[] = {
+-   LANG_TABLE(ja),
+-   LANG_TABLE(fr),
+-   LANG_TABLE(es),
+-   LANG_TABLE(de),
+-   LANG_TABLE(it),
+-   LANG_TABLE(nl),
+    LANG_TABLE(pt_br),
+-   LANG_TABLE(pt_pt),
+-   LANG_TABLE(ru),
+-   LANG_TABLE(ko),
+-   LANG_TABLE(cht),
+-   LANG_TABLE(chs),
+-   LANG_TABLE(eo),
+-   LANG_TABLE(pl),
+-   LANG_TABLE(vn),
+-   LANG_TABLE(ar),
+-   LANG_TABLE(el),
+-   LANG_TABLE(tr),
+-   LANG_TABLE(sk),
+-   LANG_TABLE(fa),
+-   LANG_TABLE(he),
+-   LANG_TABLE(ast),
+-   LANG_TABLE(fi),
+-   LANG_TABLE(id),
+-   LANG_TABLE(sv),
+-   LANG_TABLE(uk),
+-   LANG_TABLE(cs),
+-   LANG_TABLE(val),
+-   LANG_TABLE(ca),
+-   LANG_TABLE(en),
+-   LANG_TABLE(hu),
+-   LANG_TABLE(be),
+-   LANG_TABLE(gl),
+-   LANG_TABLE(no),
+-   LANG_TABLE(ga),
+-   LANG_TABLE(th),
+ };
+ #undef LANG_TABLE
+ 
+@@ -399,8 +327,8 @@ static msg_hash_strtab_index_t msg_hash_lang_index;
+ 
+ static const msg_hash_strtab_t *msg_hash_lang_strtab(unsigned lang)
+ {
+-   unsigned i = lang - RETRO_LANGUAGE_JAPANESE;
+-   return i < ARRAY_SIZE(msg_hash_lang_tables) ? &msg_hash_lang_tables[i] : NULL;
++   (void)lang;
++   return &msg_hash_lang_tables[0];
+ }
+ #endif
+ 
+diff --git a/pkg/android/phoenix-common/jni/Android.mk b/pkg/android/phoenix-common/jni/Android.mk
+index f6dfb33..489d4f7 100644
+--- a/pkg/android/phoenix-common/jni/Android.mk
++++ b/pkg/android/phoenix-common/jni/Android.mk
+@@ -6,8 +6,8 @@ RARCH_DIR := ../../../..
+ 
+ HAVE_NEON   := 1
+ HAVE_LOGGER := 0
+-HAVE_VULKAN := 1
+-HAVE_CHEEVOS := 1
++HAVE_VULKAN := 0
++HAVE_CHEEVOS := 0
+ HAVE_FILE_LOGGER := 1
+ HAVE_GFX_WIDGETS := 1
+ HAVE_SAF := 1
+@@ -15,28 +15,28 @@ HAVE_SAF := 1
+ # the encrypted keychain, the TLS 1.2/1.3 client and the SMB2/3 client
+ # with Kerberos. All of it needs nothing
+ # but sockets; the NFSv3/v4 client and its nfs:// backend likewise.
+-HAVE_CRYPTO   := 1
+-HAVE_KEYCHAIN := 1
+-HAVE_CORE_SIGNATURES := 1
++HAVE_CRYPTO   := 0
++HAVE_KEYCHAIN := 0
++HAVE_CORE_SIGNATURES := 0
+ # ndk-build HAVE_CORE_LOAD_CHECK=0 to load cores without the check
+-HAVE_CORE_LOAD_CHECK := 1
++HAVE_CORE_LOAD_CHECK := 0
+ # ndk-build HAVE_CORE_SIGNING_TEST_KEY=1 for test builds only
+ HAVE_CORE_SIGNING_TEST_KEY := 0
+-HAVE_RETROSSL := 1
+-HAVE_RETROSMB := 1
+-HAVE_RETRONFS := 1
++HAVE_RETROSSL := 0
++HAVE_RETROSMB := 0
++HAVE_RETRONFS := 0
+ # The video modeline engine, as on the desktop builds. Android drives
+ # no modelines (its display server does not advertise DISPSERV_CTX_
+ # MODELINE, so the CRT SwitchRes menu stays hidden); this is for the
+ # EDID reader behind Information > Display Information > EDID.
+-HAVE_MODELINE := 1
++HAVE_MODELINE := 0
+ HAVE_OPENXR ?= 0
+ 
+ INCFLAGS    :=
+ DEFINES     :=
+ 
+ # Match Makefile.common for multilingual menus without installed fonts.
+-HAVE_STROKE_FALLBACK ?= 1
++HAVE_STROKE_FALLBACK ?= 0
+ ifeq ($(HAVE_STROKE_FALLBACK),1)
+    DEFINES += -DHAVE_STROKE_FALLBACK
+ endif
+@@ -111,7 +111,7 @@ LOCAL_MODULE := retroarch-activity
+ LOCAL_SRC_FILES  +=	$(RARCH_DIR)/griffin/griffin.c \
+ 							$(RARCH_DIR)/griffin/griffin_cpp.cpp
+ 
+-HAVE_RQR ?= 1
++HAVE_RQR ?= 0
+ ifeq ($(HAVE_RQR),1)
+    DEFINES += -DHAVE_RQR
+    LOCAL_SRC_FILES += $(RARCH_DIR)/libretro-common/formats/qr/rqr.c \
+@@ -163,19 +163,11 @@ endif
+ 
+ DEFINES += -DRARCH_MOBILE \
+ 	   -DHAVE_GRIFFIN \
+-	   -DHAVE_RVORBIS \
+-	   -DHAVE_ROPUS \
+-	   -DHAVE_RAAC \
+-	   -DHAVE_RMP4 \
+-	   -DHAVE_RWEBM \
+-	   -DHAVE_RVP9 \
+-	   -DHAVE_RAV1 \
+ 	   -DHAVE_LANGEXTRA \
+ 	   -DANDROID \
+ 	   -DHAVE_DYNAMIC \
+ 	   -DHAVE_OPENGL \
+ 	   -DHAVE_OPENGLES \
+-	   -DGLSL_DEBUG \
+ 	   -DHAVE_DYLIB \
+ 	   -DHAVE_EGL \
+ 	   -DHAVE_GLSL \
+@@ -186,69 +178,33 @@ DEFINES += -DRARCH_MOBILE \
+ 	   -DHAVE_VIDEO_FILTER \
+ 	   -DHAVE_VIDEO_WINDOWS \
+ 	   -DHAVE_SCREENSHOTS \
+-	   -DHAVE_REWIND \
+ 	   -DHAVE_CHEATS \
+-	   -DHAVE_BSV_MOVIE \
+ 	   -DHAVE_RZSTD \
+ 	   -DZSTD_DISABLE_ASM \
+-	   -DHAVE_CHEEVOS_RVZ \
+ 	   -DHAVE_RPNG \
+-	   -DHAVE_RWEBP \
+-	   -DHAVE_RDDS \
+ 	   -DHAVE_RJPEG \
+ 	   -DHAVE_RBMP \
+-	   -DHAVE_RTGA \
+-	   -DHAVE_RGIF \
+ 	   -DINLINE=inline \
+ 	   -DHAVE_THREADS \
+ 	   -DHAVE_THREAD_STORAGE \
+ 	   -D__LIBRETRO__ \
+-	   -DHAVE_RSOUND \
+-	   -DHAVE_NETWORKGAMEPAD \
+-	   -DHAVE_NETWORKING \
+-	   -DHAVE_NETWORK_CMD \
+-	   -DHAVE_COMMAND \
+-	   -DHAVE_CLOUDSYNC \
+-	   -DHAVE_IFINFO \
+-	   -DHAVE_NETPLAYDISCOVERY \
+ 	   -DRARCH_INTERNAL \
+ 	   -DHAVE_FILTERS_BUILTIN \
+-	   -DHAVE_RGUI \
+-	   -DHAVE_PIX16 \
+-	   -DHAVE_MATERIALUI \
+-	   -DHAVE_XMB \
+ 	   -DHAVE_OZONE \
+-	   -DHAVE_SHADERPIPELINE \
+ 	   -DHAVE_LIBRETRODB \
+ 	   -DHAVE_STB_FONT \
+-	   -DHAVE_ONLINE_UPDATER \
+-	   -DHAVE_UPDATE_ASSETS \
+-	   -DHAVE_UPDATE_CORES \
+-	   -DHAVE_UPDATE_CORE_INFO \
+ 	   -DHAVE_CC_RESAMPLER \
+ 	   -DHAVE_KEYMAPPER \
+-	   -DHAVE_NETWORKGAMEPAD \
+-	   -DHAVE_RFLAC \
+-	   -DHAVE_RMP3 \
+-	   -DHAVE_CHD \
+-	   -DHAVE_RCHD \
+-	   -DWANT_SUBCODE \
+-	   -DWANT_RAW_DATA_SECTOR \
+-	   -DHAVE_RUNAHEAD \
+ 	   -DHAVE_AUDIOMIXER \
+ 	   -DHAVE_RWAV \
+-	   -DHAVE_ACCESSIBILITY \
+-	   -DHAVE_TRANSLATE \
+-	   -DWANT_IFADDRS \
+-	   -DHAVE_XDELTA \
+ 	   -DHAVE_CORE_INFO_CACHE \
+-	   -DHAVE_SSL
++	  
+ 
+ ifneq ($(META_QUEST_BUILD),1)
+-   DEFINES += -DHAVE_OVERLAY
++   DEFINES +=
+ endif
+ 
+-DEFINES += -DHAVE_LINK
++DEFINES +=
+ 
+ ifeq ($(HAVE_RETROSSL),1)
+    DEFINES += -DHAVE_RETROSSL
+@@ -270,8 +226,8 @@ endif
+ DEFINES += -DHAVE_7ZIP \
+ 	   \
+ 	   -DHAVE_SL \
+-	   -DHAVE_AAUDIO -DHAVE_MICROPHONE \
+-	   -DHAVE_RAC3
++	   -DHAVE_AAUDIO \
++	  
+ 
+ ifeq ($(HAVE_CHEEVOS),1)
+ DEFINES += -DHAVE_CHEEVOS \
+@@ -316,6 +272,7 @@ ifeq ($(PLAY_STORE_BUILD),1)
+    endif
+ endif
+ 
++DEFINES += -DHAVE_REWIND
+ LOCAL_CFLAGS   += -Wall -std=gnu99 -pthread -Wno-unused-function -fno-stack-protector -funroll-loops $(DEFINES)
+ LOCAL_CPPFLAGS := -fexceptions -fpermissive -std=gnu++11 -fno-rtti -Wno-reorder $(DEFINES)
+ 
+diff --git a/pkg/android/phoenix-common/jni/Application.mk b/pkg/android/phoenix-common/jni/Application.mk
+index b179dbf..6a19b0e 100644
+--- a/pkg/android/phoenix-common/jni/Application.mk
++++ b/pkg/android/phoenix-common/jni/Application.mk
+@@ -1,42 +1,4 @@
+-ifeq ($(GLES),3)
+-   ifndef NDK_GL_HEADER_VER
+-      APP_PLATFORM := android-18
+-   else
+-      APP_PLATFORM := $(NDK_GL_HEADER_VER)
+-   endif
+-else
+-   ifndef NDK_NO_GL_HEADER_VER
+-      APP_PLATFORM := android-9
+-   else
+-      APP_PLATFORM := $(NDK_NO_GL_HEADER_VER)
+-   endif
+-endif
+-
+-ifndef TARGET_ABIS
+-   APP_ABI := armeabi-v7a mips x86
+-else
+-   APP_ABI := $(TARGET_ABIS)
+-endif
+-
+-# Run $NDK/toolchains/llvm-3.6/prebuilt/linux-x86_64/bin/asan_device_setup once
+-# for each AVD you use, replacing llvm-3.6 with the latest you have and
+-# linux-x86_64 with your host ABI.
+-ifneq ($(SANITIZER),)
+-   # AddressSanitizer doesn't run on mips
+-   ifndef TARGET_ABIS
+-      APP_ABI   := armeabi-v7a x86
+-   else
+-      ifneq ($(findstring mips,$(TARGET_ABIS)),)
+-         $(error "AddressSanitizer does not support mips.")
+-      endif
+-   endif
+-   USE_CLANG := 1
+-endif
+-
+-ifeq ($(USE_CLANG),1)
+-   NDK_TOOLCHAIN_VERSION := clang
+-   APP_CFLAGS   := -Wno-invalid-source-encoding
+-   APP_CPPFLAGS := -Wno-invalid-source-encoding
+-endif
+-
++APP_PLATFORM := android-21
++APP_ABI := armeabi-v7a
+ APP_STL := c++_static
++APP_OPTIM := release
